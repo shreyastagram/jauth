@@ -22,7 +22,13 @@ public enum SupportPermission {
      * NOTE: service requests live in the Node.js backend, so jauth only STORES this permission.
      * The Node backend must check it by calling GET /api/support/me (see section 10).
      */
-    SERVICE_REQUEST_STATUS_UPDATE;
+    SERVICE_REQUEST_STATUS_UPDATE,
+
+    /**
+     * May create a service request for a customer and assign a provider to it.
+     * Like the one above, jauth only STORES this; the Node backend checks it through /api/support/me.
+     */
+    SERVICE_REQUEST_CREATE;
 
     public static SupportPermission from(String value) {
         if (value == null || value.isBlank()) {
