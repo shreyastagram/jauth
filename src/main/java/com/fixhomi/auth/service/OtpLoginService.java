@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * Service for OTP-based passwordless login.
@@ -81,7 +83,19 @@ public class OtpLoginService {
     private User findUserByPhoneFlexible(String phoneNumber) {
         String normalized = User.normalizePhoneNumber(phoneNumber);
         if (normalized == null || normalized.isBlank()) return null;
-        return userRepository.findByPhoneNumber(normalized).orElse(null);
+        // Legacy data can have 2+ accounts on one phone. A single-result finder
+        // throws "Query did not return a unique result" and breaks OTP login for
+        // that number, so look up ALL matches and pick deterministically:
+        // active first, then phone-verified, then most recently created.
+        List<User> matches = userRepository.findAllByPhoneNumber(normalized);
+        if (matches.isEmpty()) return null;
+        if (matches.size() == 1) return matches.get(0);
+        return matches.stream()
+                .max(Comparator
+                        .comparing((User u) -> Boolean.TRUE.equals(u.getIsActive()))
+                        .thenComparing(u -> Boolean.TRUE.equals(u.getIsPhoneVerified()))
+                        .thenComparing(u -> u.getCreatedAt() != null ? u.getCreatedAt() : LocalDateTime.MIN))
+                .orElse(matches.get(0));
     }
 
     /**

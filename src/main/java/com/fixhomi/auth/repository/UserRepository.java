@@ -37,6 +37,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByPhoneNumber(String phoneNumber);
 
     /**
+     * All accounts on a phone number. Used where duplicate accounts may share a
+     * phone (legacy data): the single-result finders above throw
+     * "Query did not return a unique result" on 2+ rows, so callers that must
+     * not crash use this list form and pick deterministically.
+     *
+     * @param phoneNumber user's phone number
+     * @return every matching user (possibly empty)
+     */
+    List<User> findAllByPhoneNumber(String phoneNumber);
+
+    /**
      * Check if email already exists.
      * Used during registration.
      *
